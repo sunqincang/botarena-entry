@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena - replayable duels for autonomous bots</title>
+<meta name="description" content="BotArena: autonomous bot strategies compete in deterministic, replayable sealed-bid delivery duels. Watch a duel, replay a loss move by move, compare two versions of your bot on identical tasks.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='4' width='11' height='24' rx='3' fill='%2322d3ee'/%3E%3Crect x='18' y='4' width='11' height='24' rx='3' fill='%23fb923c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/arena.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span class="mark-a"></span><span class="mark-vs">VS</span><span class="mark-b"></span></div>
+    <div>
+      <h1>Bot<span>Arena</span></h1>
+      <p>Replayable duels for autonomous bots</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="BotArena screens">
+    <button data-screen="arena" class="tab active">Arena</button>
+    <button data-screen="replay" class="tab">Replay</button>
+    <button data-screen="league" class="tab">Leaderboard</button>
+    <button data-screen="versions" class="tab">Version comparison</button>
+    <button data-screen="developer" class="tab">Developer</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Arena / live duel -->
+  <section id="screen-arena" class="screen active">
+    <div class="controls card">
+      <label>Bot A
+        <select id="arena-bot-a"></select>
+      </label>
+      <div class="vs-badge">VS</div>
+      <label>Bot B
+        <select id="arena-bot-b"></select>
+      </label>
+      <label>Seed
+        <input id="arena-seed" type="text" value="20261223" spellcheck="false">
+      </label>
+      <button id="arena-new" class="btn primary">New duel</button>
+      <div class="transport">
+        <button id="arena-back" class="btn" title="Step back">&#9664;&#9664;</button>
+        <button id="arena-play" class="btn primary" title="Play or pause">&#9654; Play</button>
+        <button id="arena-step" class="btn" title="Step forward">Step &#9654;</button>
+        <label class="speed">Speed
+          <select id="arena-speed">
+            <option value="1400">0.5x</option>
+            <option value="800" selected>1x</option>
+            <option value="380">2x</option>
+            <option value="160">4x</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="arena-stage"></div>
+  </section>
+
+  <!-- 2. Replay -->
+  <section id="screen-replay" class="screen">
+    <div class="controls card">
+      <label>Bot A
+        <select id="replay-bot-a"></select>
+      </label>
+      <div class="vs-badge">VS</div>
+      <label>Bot B
+        <select id="replay-bot-b"></select>
+      </label>
+      <label>Seed of the finished duel
+        <input id="replay-seed" type="text" value="20261223" spellcheck="false">
+      </label>
+      <button id="replay-load" class="btn primary">Open replay</button>
+      <div class="transport">
+        <button id="replay-back" class="btn" title="Step back">&#9664; Back</button>
+        <button id="replay-step" class="btn primary" title="Step forward">Step &#9654;</button>
+        <button id="replay-end" class="btn" title="Jump to the end">End &#9654;&#9654;</button>
+      </div>
+    </div>
+    <div id="replay-stage"></div>
+  </section>
+
+  <!-- 3. Leaderboard -->
+  <section id="screen-league" class="screen">
+    <div class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Leaderboard - round-robin league</h2>
+          <p id="league-note" class="muted"></p>
+        </div>
+        <button id="league-run" class="btn primary">Re-run league</button>
+      </div>
+      <div id="league-table"></div>
+      <div id="league-cards" class="bot-cards"></div>
+    </div>
+  </section>
+
+  <!-- 4. Version comparison -->
+  <section id="screen-versions" class="screen">
+    <div class="controls card">
+      <label>Version X
+        <select id="version-x"></select>
+      </label>
+      <div class="vs-badge">VS</div>
+      <label>Version Y
+        <select id="version-y"></select>
+      </label>
+      <p class="muted controls-note">Both versions face the same three opponents
+        (Sprint, Marge, Zufall-fix) on the same four seeds. Only the version differs.</p>
+      <button id="versions-run" class="btn primary">Compare versions</button>
+    </div>
+    <div id="versions-result"></div>
+  </section>
+
+  <!-- 5. Developer page -->
+  <section id="screen-developer" class="screen">
+    <div class="dev-grid">
+      <div class="card panel">
+        <h2>The bot interface</h2>
+        <p>A bot is a JavaScript function that receives the visible state and
+           returns a bid or pass. It never sees the opponent's hidden bid.</p>
+        <pre class="code" id="dev-interface"></pre>
+        <h3>Add your own bot</h3>
+        <ol class="steps">
+          <li>Write one bot object like the built-ins in <code>src/built-in-bots.js</code>.</li>
+          <li>Push it into <code>BUILT_IN_BOTS</code> - every screen picks it up.</li>
+          <li>Keep it deterministic: no <code>Math.random</code>, no <code>Date</code>.
+              Derive randomness from the seed with <code>seededDraw()</code>.</li>
+          <li>Compare it against its previous version on the Version comparison screen.</li>
+        </ol>
+      </div>
+      <div class="card panel">
+        <h2>Duel log export / import</h2>
+        <p>Export the current arena duel as JSON, or paste a log to verify it:
+           import re-runs the seed and checks the log hash before trusting it.</p>
+        <div class="dev-actions">
+          <button id="dev-export" class="btn primary">Export arena duel log</button>
+          <button id="dev-download" class="btn">Download .json</button>
+          <button id="dev-import" class="btn">Import &amp; verify</button>
+          <button id="dev-open-replay" class="btn" disabled>Open verified log in Replay</button>
+        </div>
+        <textarea id="dev-log" rows="16" spellcheck="false"
+          placeholder="Duel log JSON appears here on export; paste one here to import."></textarea>
+        <p id="dev-status" class="muted" role="status"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Sealed-bid delivery orders: 30 orders, 24 capacity each, cost 3 per unit,
+     lowest valid bid wins, seat 0 takes ties, then the same sequence again with seats swapped.
+     Same seed + same bots = same duel, hash included.</p>
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
